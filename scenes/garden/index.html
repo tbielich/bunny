@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><meta charset="utf-8"><title>Bunny Hop – Gartenszene 0.10</title><style>body{font:16px system-ui;background:#f4f8e9;color:#25442c;max-width:800px;margin:24px auto}canvas{width:100%;border-radius:12px;touch-action:none}button{padding:10px}</style><h1>Bunny Hop</h1><p id="score"></p><div id="energy" role="meter" aria-label="Möhrenenergie" aria-valuemin="0" aria-valuemax="5"></div><style>#energy{display:flex;gap:6px;margin-bottom:10px} .carrot-meter{position:relative;display:inline-block;font-size:26px;line-height:32px;color:#777;filter:grayscale(1)} .carrot-fill{position:absolute;inset:0 auto 0 0;overflow:hidden;filter:none} </style><canvas id="field" width="640" height="400" tabindex="0" aria-label="Gartenszene"></canvas><p>Pfeiltasten: bewegen · Leertaste: Ei legen</p><button id="reset">Neustart</button> <button id="egg">Ei legen</button><script>
+<!doctype html><html lang="de"><meta charset="utf-8"><title>Bunny Hop – Gartenszene 0.11</title><style>body{font:16px system-ui;background:#f4f8e9;color:#25442c;max-width:800px;margin:24px auto}canvas{width:100%;border-radius:12px;touch-action:none}button{padding:10px}</style><h1>Bunny Hop</h1><p id="score"></p><div id="energy" role="meter" aria-label="Möhrenenergie" aria-valuemin="0" aria-valuemax="5"></div><style>#energy{display:flex;gap:6px;margin-bottom:10px} .carrot-meter{position:relative;display:inline-block;font-size:26px;line-height:32px;color:#777;filter:grayscale(1)} .carrot-fill{position:absolute;inset:0 auto 0 0;overflow:hidden;filter:none} </style><canvas id="field" width="640" height="400" tabindex="0" aria-label="Gartenszene"></canvas><p>Pfeiltasten: bewegen · Leertaste: Ei legen</p><button id="reset">Neustart</button> <button id="egg">Ei legen</button><script>
 const c=document.querySelector('canvas'),g=c.getContext('2d'),keys=new Set(),pond={x:485,y:235,rx:105,ry:65},trees=[{x:105,y:130,s:1},{x:265,y:110,s:.85},{x:540,y:125,s:.95},{x:175,y:315,s:1.1},{x:395,y:365,s:.85}],reeds=Array.from({length:11},(_,i)=>{let a=2.2+i*.135;return{x:485+111*Math.cos(a),y:235+71*Math.sin(a),r:12,s:25+i%4*5}}),obs=[...trees.map(t=>({...t,r:10*t.s})),...reeds],colors=['#f5b4ce','#f7d77a','#b8c7fa','#e4b5f1','#f6a780'];
 let x=320,y=200,fx=1,fy=0,dir='right',eggs=[],ripples=[],lost=0,last=performance.now(),walk=0;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),wet=(x,y,p=0)=>((x-485)/(105+p))**2+((y-235)/(65+p))**2<1,blocked=(x,y,r)=>obs.some(o=>Math.hypot(x-o.x,y-o.y)<o.r+r);
@@ -30,7 +30,7 @@ function grow(now,initial=false){
  carrots.push({x:a,y:b,born:now-(initial?600:0)});return;
  }
 }
-function resetCarrots(now){energy=5;carrots=[];for(let i=0;i<5;i++)grow(now,true);nextGrow=now+4000}
+function resetCarrots(now){energy=5;carrots=[];for(let i=0;i<3;i++)grow(now,true);nextGrow=now+12000}
 function carrot(q,now){
  let t=clamp((now-q.born)/450,0,1),scale=t<.7?t/.7*1.2:1.2-(t-.7)/.3*.2;
  el(q.x,q.y,10,4,'#91b66b');g.save();g.translate(q.x,q.y-8*Math.sin(t*Math.PI));g.scale(scale,scale);g.rotate(.3);
@@ -40,14 +40,14 @@ function carrot(q,now){
 }
 function food(now){
  if(energy<4.999)carrots=carrots.filter(q=>{if(now-q.born>=450&&Math.hypot(q.x-x,q.y-y)<24&&energy<4.999){energy=Math.min(5,energy+1);return false}return true});
- if(now>=nextGrow){if(carrots.length<5)grow(now);nextGrow=now+4000}
+ if(now>=nextGrow){if(carrots.length<3)grow(now);nextGrow=now+12000}
  const meter=document.querySelector('#energy'),value=energy.toFixed(2);
  if(meter.dataset.value!==value){meter.dataset.value=value;meter.setAttribute('aria-valuenow',value);meter.innerHTML=Array.from({length:5},(_,i)=>'<span style="position:relative;display:inline-block;font-size:26px;line-height:32px"><span style="filter:grayscale(1);opacity:.35">🥕</span><span style="position:absolute;inset:0 auto 0 0;overflow:hidden;width:'+clamp(energy-i,0,1)*100+'%">🥕</span></span>').join('');}
- document.querySelector('#egg').disabled=energy<=0;
+ document.querySelector('#egg').disabled=energy<.5;
 }
 resetCarrots(performance.now());
 function score(){document.querySelector('#score').textContent='Eier: '+eggs.length+' · Versunken: '+lost}
-function lay(){if(energy<=0)return;let a=Math.atan2(fy,fx)+(Math.random()-.5)*1.4,d=35+Math.random()*45,dx=Math.cos(a),dy=Math.sin(a),ex=clamp(x+dx*d,fence.left+10,fence.right-10),ey=clamp(y+dy*d,fence.top+10,fence.bottom-10);for(let t=.025;t<=1;t+=.025){if(reeds.some(r=>Math.hypot(x+(ex-x)*t-r.x,y+(ey-y)*t-r.y)<r.r+9)){ex=x+(ex-x)*Math.max(0,t-.05);ey=y+(ey-y)*Math.max(0,t-.05);dx*=-.6;dy*=-.6;break}}eggs.push({sx:x,sy:y,x:ex,y:ey,vx:dx*35,vy:dy*35,start:performance.now(),landed:false,rot:0,col:colors[(eggs.length+lost)%5]});score();c.focus()}
+function lay(){if(energy<.5)return;energy=Math.max(0,energy-.5);let a=Math.atan2(fy,fx)+(Math.random()-.5)*1.4,d=35+Math.random()*45,dx=Math.cos(a),dy=Math.sin(a),ex=clamp(x+dx*d,fence.left+10,fence.right-10),ey=clamp(y+dy*d,fence.top+10,fence.bottom-10);for(let t=.025;t<=1;t+=.025){if(reeds.some(r=>Math.hypot(x+(ex-x)*t-r.x,y+(ey-y)*t-r.y)<r.r+9)){ex=x+(ex-x)*Math.max(0,t-.05);ey=y+(ey-y)*Math.max(0,t-.05);dx*=-.6;dy*=-.6;break}}eggs.push({sx:x,sy:y,x:ex,y:ey,vx:dx*35,vy:dy*35,start:performance.now(),landed:false,rot:0,col:colors[(eggs.length+lost)%5]});score();c.focus()}
 function grass(x,y,s,now){for(let j=-2;j<=2;j++){g.fillStyle=j%2?'#69994c':'#83ad59';g.beginPath();g.moveTo(x+j*2-1,y);g.quadraticCurveTo(x+j*s*.24,y-s*.6,x+j*s*.43+Math.sin(now*.002+x*.1)*s*.12,y-s*(1-Math.abs(j)*.13));g.lineTo(x+j*2+1,y);g.fill()}}
 function plant(p,now){if(!p.type){grass(p.x,p.y,p.s,now);return}let h=p.s*1.8,sw=Math.sin(now*.002+p.x)*1.8;g.strokeStyle='#5d8b43';g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x+sw,p.y-h);g.stroke();for(let j=0;j<5;j++){let a=j*6.283/5;el(p.x+sw+Math.cos(a)*p.s*.65,p.y-h+Math.sin(a)*p.s*.65,p.s*.52,p.s*.52,['#fffdf3','#ef91a7','#f8dc69','#a997dc'][p.col])}el(p.x+sw,p.y-h,p.s*.4,p.s*.4,'#e5ad42')}
 function tree(t){g.save();g.translate(t.x,t.y);g.scale(t.s,t.s);el(0,0,37,12,'#91b66b');el(0,-18,10,26,'#916a46');el(-3,-18,3,21,'#b18a5b');el(0,-54,43,37,'#487d40');el(-24,-65,28,28,'#5a914b');el(22,-67,30,28,'#548b45');el(0,-87,31,29,'#6a9e50');el(-13,-78,22,20,'#76a95a');g.restore()}
